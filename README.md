@@ -33,13 +33,13 @@ json payload : "{\"amount\":\"Number\",\"currency\":\"String\"}"
 
 Api call:
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"Number\",\"currency\":\"String\"}" http://localhost:8080/api/account/add/{iban}
+curl -X PUT http://localhost:8080/api/account/add/{iban} -H "Content-Type: application/json" -d "{\"amount\":\"Number\",\"currency\":\"String\"}"
 
 Examples:
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"currency\":\"EUR\"}" http://localhost:8080/api/account/add/EE120000012345678901
+curl -X PUT http://localhost:8080/api/account/add/EE120000012345678901 -H "Content-Type: application/json" -d "{\"amount\":\"1000\",\"currency\":\"EUR\"}" 
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"100\",\"currency\":\"USD\"}" http://localhost:8080/api/account/add/EE120000012345678902
+curl -X PUT http://localhost:8080/api/account/add/EE120000012345678902 -H "Content-Type: application/json" -d "{\"amount\":\"100\",\"currency\":\"USD\"}" 
 
 
 ### Debit from accounts balance.
@@ -53,13 +53,13 @@ json payload : "{\"amount\":\"Number\",\"currency\":\"String\"}"
 
 Api call:
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"Number\",\"currency\":\"String\"}" http://localhost:8080/api/debit/add/{iban}
+curl -X PUT http://localhost:8080/api/debit/{iban} -H "Content-Type: application/json" -d "{\"amount\":\"Number\",\"currency\":\"String\"}" 
 
 Examples:
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"100\",\"currency\":\"USD\"}" http://localhost:8080/api/account/debit/EE120000012345678901
+curl -X PUT http://localhost:8080/api/account/debit/EE120000012345678901 -H "Content-Type: application/json" -d "{\"amount\":\"100\",\"currency\":\"USD\"}" 
 
-curl -X PUT -H "Content-Type: application/json" -d "{\"amount\":\"50\",\"currency\":\"EUR\"}" http://localhost:8080/api/account/debit/EE120000012345678901
+curl -X PUT http://localhost:8080/api/account/debit/EE120000012345678901 -H "Content-Type: application/json" -d "{\"amount\":\"50\",\"currency\":\"EUR\"}" 
 
 
 ### Exchange currency on an account.
@@ -77,11 +77,11 @@ String amount : The amount in 'from' currency to convert
 
 Api call:
 
-curl -X PUT -H "Content-Type: application/json" http://localhost:8080/api/account/exchange/{iban}/{from}/{to}/{amount}
+curl -X PUT http://localhost:8080/api/account/exchange/{iban}/{from}/{to}/{amount}
 
 Example:
 
-curl -X PUT -H "Content-Type: application/json" http://localhost:8080/api/account/exchange/EE120000012345678901/EUR/USD/10.1
+curl -X PUT http://localhost:8080/api/account/exchange/EE120000012345678901/EUR/USD/10.1
 
 
 ## Running the application:
