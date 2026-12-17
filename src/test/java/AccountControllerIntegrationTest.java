@@ -70,8 +70,8 @@ public class AccountControllerIntegrationTest {
         balanceV1.currency = BalanceV1.CurrencyCode.EUR;
         balanceV1.amount = BigDecimal.valueOf(100);
 
-        String result = accountController.addToBalance("EE120000012345678901", balanceV1);
-        assertEquals("Successfully added balance", result,"Wrong result code from addToBalance");
+        BalanceV1 result = accountController.addToBalance("EE120000012345678901", balanceV1);
+        assertEquals(new BigDecimal("200.00"), result.amount,"Wrong return amount from addToBalance");
         account = accountRepository.findByIban("EE120000012345678901").get();
         assertEquals(new BigDecimal("200.00"), account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(), "Wrong end balance on account, must be 200");
     }
@@ -84,8 +84,8 @@ public class AccountControllerIntegrationTest {
         balanceV1.currency = BalanceV1.CurrencyCode.USD;
         balanceV1.amount = BigDecimal.valueOf(100);
 
-        String result = accountController.addToBalance("EE120000012345678902", balanceV1);
-        assertEquals("Successfully created new balance and added to it", result, "Wrong result code from addToBalance");
+        BalanceV1 result = accountController.addToBalance("EE120000012345678902", balanceV1);
+        assertEquals(new BigDecimal("100"), result.amount, "Wrong result amount from addToBalance");
 
         List<Balance> balance = balanceRepository.findByAccountIban("EE120000012345678902");
         assertEquals(1, balance.size(), "Wrong number of balances on account, should be 1");
@@ -100,7 +100,7 @@ public class AccountControllerIntegrationTest {
         BalanceV1 balanceV1 = new BalanceV1();
         balanceV1.currency = BalanceV1.CurrencyCode.USD;
         try {
-            String result = accountController.addToBalance("EE120000012345678902", balanceV1);
+            BalanceV1 result = accountController.addToBalance("EE120000012345678902", balanceV1);
         } catch (ResponseStatusException e) {
             assertEquals("400 BAD_REQUEST \"Added amount can not be empty\"", e.getMessage(),"Wrong result code from addToBalance");
         }
@@ -116,8 +116,8 @@ public class AccountControllerIntegrationTest {
         balanceV1.currency = BalanceV1.CurrencyCode.EUR;
         balanceV1.amount = BigDecimal.valueOf(50);
 
-        String result = accountController.debitFromBalance("EE120000012345678901", balanceV1);
-        assertEquals("Successfully debited from balance", result.substring(0, 33), "Wrong result code from debitFromBalance");
+        BalanceV1 result = accountController.debitFromBalance("EE120000012345678901", balanceV1);
+        assertEquals(new BigDecimal("50.00"), result.amount, "Wrong result code from debitFromBalance");
 
         account = accountRepository.findByIban("EE120000012345678901").get();
         assertEquals(new BigDecimal("50.00"), account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(),  "Wrong end balance on account, must be 50");
@@ -132,7 +132,7 @@ public class AccountControllerIntegrationTest {
         balanceV1.amount = BigDecimal.valueOf(200);
 
         try {
-            String result = accountController.debitFromBalance("EE120000012345678901", balanceV1);
+            BalanceV1 result = accountController.debitFromBalance("EE120000012345678901", balanceV1);
         } catch (ResponseStatusException e) {
             assertEquals("400 BAD_REQUEST \"Account does not have enough EUR on balance\"", e.getMessage(),"Wrong result code from debitFromBalance");
         }
@@ -148,8 +148,11 @@ public class AccountControllerIntegrationTest {
         assertEquals(account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(), new BigDecimal("100.00"),  "Wrong EUR starting balance on account, must be 100");
         assertEquals(account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("GBP")).findFirst().get().getAmount(), new BigDecimal("100.00"),  "Wrong GBP starting balance on account, must be 100");
 
-        String result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "GBP", "10");
-        assertEquals("Successfully exchanged 10.00 EUR to 8.70 GBP", result, "Wrong result code from exchangeCurrency");
+        List<BalanceV1> result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "GBP", "10");
+        assertEquals(new BigDecimal("90.00"), result.get(0).amount, "Wrong result from amount from exchangeCurrency");
+        assertEquals(BalanceV1.CurrencyCode.EUR, result.get(0).currency, "Wrong result from currency exchangeCurrency");
+        assertEquals(new BigDecimal("108.70"), result.get(1).amount, "Wrong result to amount exchangeCurrency");
+        assertEquals(BalanceV1.CurrencyCode.GBP, result.get(1).currency, "Wrong result to currency exchangeCurrency");
 
         List<Balance> balance = balanceRepository.findByAccountIban("EE120000012345678901");
         assertEquals(balance.stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(), new BigDecimal("90.00"),  "Wrong EUR end balance on account, must be 90");
@@ -162,8 +165,11 @@ public class AccountControllerIntegrationTest {
         assertEquals(account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(), new BigDecimal("100.00"),  "Wrong EUR starting balance on account, must be 100");
         assertTrue( account.getBalances().stream().noneMatch(b -> b.getCurrency().getCurrencyCode().equals("USD")), "Wrong USD starting balance on account");
 
-        String result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "USD", "10");
-        assertEquals("Successfully exchanged 10.00 EUR to 11.70 USD", result, "Wrong result code from exchangeCurrency");
+        List<BalanceV1> result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "USD", "10");
+        assertEquals(new BigDecimal("90.00"), result.get(0).amount, "Wrong result from amount from exchangeCurrency");
+        assertEquals(BalanceV1.CurrencyCode.EUR, result.get(0).currency, "Wrong result from currency exchangeCurrency");
+        assertEquals(new BigDecimal("11.70"), result.get(1).amount, "Wrong result to amount exchangeCurrency");
+        assertEquals(BalanceV1.CurrencyCode.USD, result.get(1).currency, "Wrong result to currency exchangeCurrency");
 
         List<Balance> balance = balanceRepository.findByAccountIban("EE120000012345678901");
         assertEquals(balance.stream().filter(b -> b.getCurrency().getCurrencyCode().equals("EUR")).findFirst().get().getAmount(), new BigDecimal("90.00"),  "Wrong EUR end balance on account, must be 90");
@@ -177,7 +183,7 @@ public class AccountControllerIntegrationTest {
         assertEquals(account.getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals("GBP")).findFirst().get().getAmount(), new BigDecimal("100.00"),  "Wrong GBP starting balance on account, must be 100");
 
         try {
-            String result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "GBP", "200");
+            List<BalanceV1> result = accountController.exchangeCurrency("EE120000012345678901", "EUR", "GBP", "200");
         } catch (ResponseStatusException e) {
             assertEquals("400 BAD_REQUEST \"Account does not have enough EUR on balance\"", e.getMessage(),"Wrong result code from exchangeCurrency");
         }
@@ -202,7 +208,7 @@ public class AccountControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Successfully added balance"));
+                .andExpect(MockMvcResultMatchers.jsonPath("$.amount").value(1100));
     }
 
     @Test
@@ -213,7 +219,7 @@ public class AccountControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Successfully debited from balance"));
+                .andExpect(MockMvcResultMatchers.jsonPath("$.amount").value(0));
     }
 
     @Test
@@ -221,7 +227,10 @@ public class AccountControllerIntegrationTest {
         mockMvc.perform(put("/api/account/exchange/EE120000012345678901/EUR/USD/10")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Successfully exchanged 10.00 EUR to 11.70 USD"));
+                .andExpect(MockMvcResultMatchers.jsonPath("$[0].amount").value(90))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[0].currency").value("EUR"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[1].amount").value(11))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[1].currency").value("USD"));
     }
 
 }

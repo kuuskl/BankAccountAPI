@@ -3,6 +3,8 @@ package com.bank.account.controller;
 import com.bank.account.service.AccountControllerService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/account")
 public class AccountController {
@@ -19,18 +21,23 @@ public class AccountController {
     }
 
     @PutMapping("add/{iban}")
-    public String addToBalance(@PathVariable String iban, @RequestBody BalanceV1 balance) {
+    public BalanceV1 addToBalance(@PathVariable String iban, @RequestBody BalanceV1 balance) {
         return accountControllerService.addToBalance(iban, balance);
     }
 
     @PutMapping("debit/{iban}")
-    public String debitFromBalance(@PathVariable String iban, @RequestBody BalanceV1 balance) {
+    public BalanceV1 debitFromBalance(@PathVariable String iban, @RequestBody BalanceV1 balance) {
         return accountControllerService.debitFromBalance(iban, balance);
     }
 
     @PutMapping("exchange/{iban}/{from}/{to}/{amount}")
-    public String exchangeCurrency(@PathVariable String iban, @PathVariable String from, @PathVariable String to, @PathVariable String amount) {
+    public List<BalanceV1> exchangeCurrency(@PathVariable String iban, @PathVariable String from, @PathVariable String to, @PathVariable String amount) {
         return accountControllerService.currencyExchange(iban, from, to, amount);
+    }
+
+    @GetMapping("/currencies")
+    public List<CurrencyV1> getCurrencies() {
+        return accountControllerService.getCurrencies();
     }
 
 }

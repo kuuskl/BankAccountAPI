@@ -2,6 +2,7 @@ package com.bank.account.service;
 
 import com.bank.account.controller.AccountV1;
 import com.bank.account.controller.BalanceV1;
+import com.bank.account.controller.CurrencyV1;
 import com.bank.account.model.Account;
 import com.bank.account.model.Balance;
 import com.bank.account.model.Currency;
@@ -51,6 +52,16 @@ public class AccountControllerService {
         return accountV1;
     }
 
+    public List<CurrencyV1> getCurrencies() {
+        List<Currency> currencies = currencyRepository.findAll();
+
+        if (currencies.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No currencies in database");
+        }
+        List<CurrencyV1>  currencyV1s = toCurrencyV1(currencies);
+        return currencyV1s;
+    }
+
     private AccountV1 toAccountV1(Account account) {
         AccountV1 accountV1 = new AccountV1();
         accountV1.iban = account.getIban();
@@ -69,7 +80,19 @@ public class AccountControllerService {
         return accountV1;
     }
 
-    public String addToBalance(String iban, BalanceV1 balanceV1) {
+    private List<CurrencyV1>  toCurrencyV1( List<Currency> currencies) {
+        List<CurrencyV1> currenciesV1 = new ArrayList<>();
+        if (!currencies.isEmpty()) {
+            currencies.forEach( b -> {
+                CurrencyV1 currencyV1 = new CurrencyV1();
+                currencyV1.currency = b.getCurrencyCode();
+                currenciesV1.add(currencyV1);
+            });
+        }
+        return currenciesV1;
+    }
+
+    public BalanceV1 addToBalance(String iban, BalanceV1 balanceV1) {
         if (balanceV1.amount == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Added amount can not be empty");
         }
@@ -93,7 +116,8 @@ public class AccountControllerService {
         if (balance.isPresent()) {
             balance.get().setAmount(balance.get().getAmount().add(balanceV1.amount));
             balanceRepository.save(balance.get());
-            return "Successfully added balance";
+            balanceV1.amount = balance.get().getAmount();
+            return balanceV1;
         } else {
             Balance newBalance = new Balance();
             newBalance.setAmount(balanceV1.amount);
@@ -101,11 +125,11 @@ public class AccountControllerService {
             newBalance.setAccount(account.get());
             balanceRepository.save(newBalance);
             accountRepository.save(account.get());
-            return "Successfully created new balance and added to it";
+            return balanceV1;
         }
     }
 
-    public String debitFromBalance(String iban, BalanceV1 balanceV1) {
+    public BalanceV1 debitFromBalance(String iban, BalanceV1 balanceV1) {
         if (balanceV1.amount == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debited amount can not be empty");
         }
@@ -132,10 +156,12 @@ public class AccountControllerService {
                 balance.get().setAmount(balance.get().getAmount().subtract(balanceV1.amount));
                 balanceRepository.save(balance.get());
                 String logResult = postLogging(balanceV1);
+                balanceV1.amount = balance.get().getAmount();
                 if (logResult != null && !logResult.contains("This domain is for use in documentation examples without needing permission")) { // When return contains: "This domain is ..", treating it as correct response from GET
-                    return "Successfully debited from balance. Log result: " +  logResult;
+                    System.out.println("Debit log error: " + logResult);
+                    return balanceV1;
                 }
-                return "Successfully debited from balance";
+                return balanceV1;
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account does not have enough "+ balanceV1.currency.name() + " on balance");
             }
@@ -144,7 +170,7 @@ public class AccountControllerService {
         }
     }
 
-    public String currencyExchange(String iban, String from,  String to, String stringAmount) {
+    public List<BalanceV1> currencyExchange(String iban, String from,  String to, String stringAmount) {
         if (stringAmount == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Exchanged amount can not be empty");
         }
@@ -182,21 +208,33 @@ public class AccountControllerService {
                 if (toAmount.compareTo(BigDecimal.ZERO) < 0) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No exchange rate between " + currencyFrom.get().getCurrencyCode() + " and " +  currencyTo.get().getCurrencyCode());
                 }
+
+                BalanceV1 fromBalanceV1 = new BalanceV1();
+                fromBalanceV1.currency = BalanceV1.CurrencyCode.valueOf(currencyFrom.get().getCurrencyCode());
+                BalanceV1 toBalanceV1 = new BalanceV1();
+                toBalanceV1.currency = BalanceV1.CurrencyCode.valueOf(currencyTo.get().getCurrencyCode());
+
                 Optional<Balance> balanceTo = account.get().getBalances().stream().filter(b -> b.getCurrency().getCurrencyCode().equals(to)).findFirst();
 
                 if (balanceTo.isPresent()) {
                     balanceTo.get().setAmount(balanceTo.get().getAmount().add(toAmount));
                     balanceRepository.save(balanceTo.get());
+                    toBalanceV1.amount = balanceTo.get().getAmount();
                 } else {
                     Balance newBalance = new Balance();
                     newBalance.setAmount(toAmount);
                     newBalance.setCurrency(currencyTo.get());
                     newBalance.setAccount(account.get());
                     balanceRepository.save(newBalance);
+                    toBalanceV1.amount = newBalance.getAmount();
                 }
                 balance.get().setAmount(balance.get().getAmount().subtract(amount));
                 balanceRepository.save(balance.get());
-                return "Successfully exchanged " + amount + " " + from + " to " + toAmount + " " + to ;
+                fromBalanceV1.amount = balance.get().getAmount();
+                List<BalanceV1> returnBalances = new ArrayList<>();
+                returnBalances.add(fromBalanceV1);
+                returnBalances.add(toBalanceV1);
+                return returnBalances;
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account does not have enough "+ from + " on balance");
             }
